@@ -71,7 +71,7 @@ runs:
         composer global config --no-plugins allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
         composer global require dealerdirect/phpcodesniffer-composer-installer:* --no-update
         composer global require phpcompatibility/php-compatibility:${{ inputs.php-compatibility-version }} --no-update
-        composer global update dealerdirect/phpcodesniffer-composer-installer phpcompatibility/php-compatibility -W
+        composer global update -W
       shell: bash
     - name: Save Composer Cache
       if: ${{ steps.cache.outputs.cache-hit != 'true' && inputs.skip-cache != 'true' }}
