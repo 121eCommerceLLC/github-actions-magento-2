@@ -40,7 +40,7 @@ inputs:
 runs:
   using: 'composite'
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Post Clean Up
       uses: webiny/action-post-run@3.1.0
       with:
@@ -62,7 +62,7 @@ runs:
     - name: Restore Composer Cache
       if: ${{ inputs.skip-cache != 'true' }}
       id: cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@v6
       with:
         path: ${{ steps.composer.outputs.dir-cache }}
         key: ${{ runner.os }};php-compatibility=${{ inputs.php-compatibility-version }};
@@ -75,7 +75,7 @@ runs:
       shell: bash
     - name: Save Composer Cache
       if: ${{ steps.cache.outputs.cache-hit != 'true' && inputs.skip-cache != 'true' }}
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@v6
       with:
         path: ${{ steps.composer.outputs.dir-cache }}
         key: ${{ runner.os }};php-compatibility=${{ inputs.php-compatibility-version }};
