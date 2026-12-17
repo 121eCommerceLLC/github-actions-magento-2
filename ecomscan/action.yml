@@ -1,0 +1,105 @@
+name: 'eComscan'
+author: '121eCommerce LLC'
+description: 'Scans the Magento 2 codebase with Sansec eComscan for malware, backdoors and vulnerabilities.'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  ecomscan-key:
+    description: 'eComscan license key. Pass it from a secret.'
+    required: true
+  php-version:
+    description: 'PHP Version'
+    required: false
+    default: '8.4'
+  composer-version:
+    description: 'Composer Version'
+    required: false
+    default: 'v2'
+  path-to-code:
+    description: 'Relative path to the Magento root (the folder with composer.json).'
+    required: false
+    default: '/'
+  ref:
+    description: 'Branch, tag or SHA to check out. Empty means the ref that triggered the workflow.'
+    required: false
+    default: ''
+  ecomscan-url:
+    description: 'URL of the eComscan binary.'
+    required: false
+    default: 'https://ecomscan.com/downloads/linux-amd64/ecomscan'
+  warning-types:
+    description: 'Finding types reported as warnings instead of errors, separated by space.'
+    required: false
+    default: 'compromised_certificate_authority'
+  skip-cache:
+    description: 'Skip composer cache.'
+    required: false
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+    - name: Setup PHP Action
+      uses: shivammathur/setup-php@v2
+      with:
+        coverage: none
+        php-version: ${{ inputs.php-version }}
+        tools: composer:${{ inputs.composer-version }}
+    - name: Prepare paths
+      id: paths
+      run: |
+        root="$(cd "$GITHUB_WORKSPACE$PATH_TO_CODE" && pwd)"
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+        echo "composer-cache=$(composer config cache-files-dir --absolute --quiet --working-dir="$root")" >> "$GITHUB_OUTPUT"
+        echo "lock-hash=$(sha256sum "$root/composer.lock" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      env:
+        PATH_TO_CODE: ${{ inputs.path-to-code }}
+      shell: bash
+    - name: Composer Cache
+      if: ${{ inputs.skip-cache != 'true' }}
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.paths.outputs.composer-cache }}
+        key: ${{ runner.os }};ecomscan-composer=${{ steps.paths.outputs.lock-hash }};
+        restore-keys: ${{ runner.os }};ecomscan-composer=
+    - name: Install Composer packages
+      run: composer install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist --ignore-platform-reqs --working-dir="$ROOT"
+      env:
+        ROOT: ${{ steps.paths.outputs.root }}
+      shell: bash
+    - name: Download eComscan
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/ecomscan" "$ECOMSCAN_URL"
+        chmod +x "$RUNNER_TEMP/ecomscan"
+      env:
+        ECOMSCAN_URL: ${{ inputs.ecomscan-url }}
+      shell: bash
+    - name: Scan
+      run: |
+        status=0
+        "$RUNNER_TEMP/ecomscan" --key="$ECOMSCAN_KEY" --format=csv "$ROOT" > "$RUNNER_TEMP/ecomscan.csv" || status=$?
+        if [ "$status" -ne 0 ] && [ ! -s "$RUNNER_TEMP/ecomscan.csv" ]; then
+          exit "$status"
+        fi
+        read -r -a warning_types <<< "$WARNING_TYPES"
+        failed=0
+        while IFS= read -r line; do
+          [ -z "$line" ] && continue
+          level=error
+          for type in "${warning_types[@]}"; do
+            case "$line" in
+              *",$type,"*) level=warning ;;
+            esac
+          done
+          [ "$level" = error ] && failed=1
+          echo "::$level title=eComscan::$line"
+        done < <(sed -e 's/%/%25/g' -e "s|file:$GITHUB_WORKSPACE/||" "$RUNNER_TEMP/ecomscan.csv")
+        exit "$failed"
+      env:
+        ECOMSCAN_KEY: ${{ inputs.ecomscan-key }}
+        ROOT: ${{ steps.paths.outputs.root }}
+        WARNING_TYPES: ${{ inputs.warning-types }}
+      shell: bash
