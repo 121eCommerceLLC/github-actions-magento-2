@@ -25,7 +25,7 @@ jobs:
     steps:
     # Checking out the repository code
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
       with:
         ref: ${{ github.head_ref }}
 
@@ -46,7 +46,7 @@ jobs:
 
     # Caching Composer's vendor folder for faster dependency installation in future runs
     - name: Cache Composer dependencies
-      uses: actions/cache@v2
+      uses: actions/cache@v6
       with:
         path: vendor
         key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -81,7 +81,7 @@ jobs:
 
     # Archiving the PHPStan reports for later access
     - name: Archive PHPStan reports
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v7
       with:
         name: phpstan-reports
         path: |
@@ -121,7 +121,7 @@ jobs:
     # Archiving the code quality reports for later access
     - name: Archive code quality reports
       if: always()
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v7
       with:
         name: code-quality-reports
         path: |
@@ -137,7 +137,7 @@ jobs:
     steps:
     # Checking out the repository code
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     # Setting global git configurations
     - name: Set Git config
@@ -148,7 +148,7 @@ jobs:
 
     # Caching Composer's vendor folder for faster dependency installation
     - name: Cache Composer dependencies
-      uses: actions/cache@v2
+      uses: actions/cache@v6
       with:
         path: vendor
         key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -199,7 +199,7 @@ jobs:
     steps:
     # Checking out the repository code
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     # Setting global git configurations
     - name: Set Git config
@@ -222,7 +222,7 @@ jobs:
 
     # Archiving the PHPMetrics report for later access
     - name: Archive PHPMetrics report
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v7
       with:
         name: phpmetrics-report
         path: phpmetrics-report.html
@@ -261,7 +261,7 @@ jobs:
 
     # Archiving the PHPMD report for later access
     - name: Archive PHPMD report
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v7
       with:
         name: phpmd-report
         path: phpmd-report.txt
@@ -276,7 +276,7 @@ jobs:
     steps:
     # Checking out the repository code
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v7
 
     # Setting global git configurations
     - name: Set Git config
