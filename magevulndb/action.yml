@@ -1,0 +1,45 @@
+name: 'MageVulnDB'
+author: '121eCommerce LLC'
+description: 'Checks installed Magento 2 modules against the Sansec MageVulnDB list of vulnerable extensions.'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  php-version:
+    description: 'PHP Version'
+    required: false
+    default: '8.4'
+  path-to-code:
+    description: 'Relative path to the Magento root (the folder with composer.lock and app/code).'
+    required: false
+    default: '/'
+  ref:
+    description: 'Branch, tag or SHA to check out. Empty means the ref that triggered the workflow.'
+    required: false
+    default: ''
+  magevulndb-url:
+    description: 'URL of the MageVulnDB CSV file.'
+    required: false
+    default: 'https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.ref }}
+    - name: Setup PHP Action
+      uses: shivammathur/setup-php@v2
+      with:
+        coverage: none
+        php-version: ${{ inputs.php-version }}
+        tools: none
+    - name: Download MageVulnDB
+      run: curl -fsSL -o "$RUNNER_TEMP/magento2-vulnerable-extensions.csv" "$MAGEVULNDB_URL"
+      env:
+        MAGEVULNDB_URL: ${{ inputs.magevulndb-url }}
+      shell: bash
+    - name: Check installed modules
+      run: php "$GITHUB_ACTION_PATH/magevulndb.php" "$GITHUB_WORKSPACE$PATH_TO_CODE" "$RUNNER_TEMP/magento2-vulnerable-extensions.csv"
+      env:
+        PATH_TO_CODE: ${{ inputs.path-to-code }}
+      shell: bash

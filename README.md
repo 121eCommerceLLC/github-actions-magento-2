@@ -567,6 +567,177 @@ jobs:
   <br />
 
   Example: `excluded-paths: dev lib`
+
+---
+
+## MageVulnDB
+Provides an action that can be used in your GitHub workflow to check installed Magento 2 modules against the [Sansec MageVulnDB](https://github.com/sansecio/magevulndb) list of vulnerable extensions.
+
+Modules are collected from `composer.lock` (`packages` and `packages-dev`) and from `app/code/*/*/etc/module.xml`. Each vulnerable module is reported as an error annotation, and the action fails if at least one is found.
+
+> For this action, [`path-to-code`](#path-to-code) is the Magento root: the folder that holds `composer.lock` and `app/code`.
+
+### How to use it
+In your GitHub repository add the below as
+`.github/workflows/magevulndb.yml`
+
+```yaml
+name: MageVulnDB
+on:
+  push:
+    branches:
+      - staging
+      - production
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  magevulndb:
+    name: MageVulnDB
+    runs-on: ubuntu-latest
+    steps:
+      - uses: 121eCommerceLLC/github-actions-magento-2/magevulndb@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'production' || '' }}
+```
+
+#### Available Arguments
+
+> Detailed information about common arguments is available in a [Common Arguments](#common-arguments) section.
+
+| Argument                              | Default Value                                                                                   |
+|:--------------------------------------|:------------------------------------------------------------------------------------------------|
+| [`php-version`](#php-version)         | `8.4`                                                                                           |
+| [`path-to-code`](#path-to-code)       | `/`                                                                                             |
+| [`ref`](#ref)                         | `''`                                                                                            |
+| [`magevulndb-url`](#magevulndb-url)   | `https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv` |
+
+#### Specific Action Arguments
+
+- #### `ref`
+
+  Default: `''`
+  <br />
+
+  The argument is used to provide an opportunity to check out a specific branch, tag or SHA. An empty value checks out the ref that triggered the workflow.
+  <br />
+
+  Scheduled workflows always run on the default branch, so use this argument to check the code that is actually deployed.
+  <br />
+
+  Example: `ref: ${{ github.event_name == 'schedule' && 'production' || '' }}`
+
+- #### `magevulndb-url`
+
+  Default: `https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv`
+  <br />
+
+  The argument is used to provide an opportunity to use a different copy of the MageVulnDB CSV file, for example a pinned commit or a mirror.
+  <br />
+
+  Example: `magevulndb-url: https://raw.githubusercontent.com/sansecio/magevulndb/<commit>/magento2-vulnerable-extensions.csv`
+
+---
+
+## eComscan
+Provides an action that can be used in your GitHub workflow to scan the codebase with [Sansec eComscan](https://sansec.io/ecomscan) for malware, backdoors and vulnerabilities.
+
+The action installs Composer packages (`--no-dev --no-scripts --ignore-platform-reqs`), downloads the latest eComscan binary and scans the Magento root. Each finding is reported as an annotation, and the action fails if at least one finding is not listed in [`warning-types`](#warning-types).
+
+> To speed up the action, an additional [cache](https://github.com/marketplace/actions/cache) component is used. This component caches Composer dependencies.
+
+> For this action, [`path-to-code`](#path-to-code) is the Magento root: the folder that holds `composer.json` and `composer.lock`.
+
+### How to use it
+Add the eComscan license key as the `ECOMSCAN_KEY` repository or organization secret.
+
+In your GitHub repository add the below as
+`.github/workflows/ecomscan.yml`
+
+```yaml
+name: eComscan
+on:
+  push:
+    branches:
+      - staging
+      - production
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ecomscan:
+    name: eComscan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: 121eCommerceLLC/github-actions-magento-2/ecomscan@v4
+        with:
+          ecomscan-key: ${{ secrets.ECOMSCAN_KEY }}
+          ref: ${{ github.event_name == 'schedule' && 'production' || '' }}
+```
+
+If Composer needs credentials for private repositories (for example `repo.magento.com`), set `COMPOSER_AUTH` on the job:
+
+```yaml
+jobs:
+  ecomscan:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+```
+
+#### Available Arguments
+
+> Detailed information about common arguments is available in a [Common Arguments](#common-arguments) section.
+
+| Argument                                | Default Value                                         |
+|:----------------------------------------|:------------------------------------------------------|
+| [`ecomscan-key`](#ecomscan-key)         | required                                              |
+| [`php-version`](#php-version)           | `8.4`                                                 |
+| [`composer-version`](#composer-version) | `v2`                                                  |
+| [`path-to-code`](#path-to-code)         | `/`                                                   |
+| [`ref`](#ref)                           | `''`                                                  |
+| [`ecomscan-url`](#ecomscan-url)         | `https://ecomscan.com/downloads/linux-amd64/ecomscan` |
+| [`warning-types`](#warning-types)       | `compromised_certificate_authority`                   |
+| [`skip-cache`](#skip-cache)             | `false`                                               |
+
+#### Specific Action Arguments
+
+- #### `ecomscan-key`
+
+  The argument is used to pass the eComscan license key. Always pass it from a secret.
+  <br />
+
+  Example: `ecomscan-key: ${{ secrets.ECOMSCAN_KEY }}`
+
+- #### `ecomscan-url`
+
+  Default: `https://ecomscan.com/downloads/linux-amd64/ecomscan`
+  <br />
+
+  The argument is used to provide an opportunity to download the eComscan binary from a different location.
+  <br />
+
+  Example: `ecomscan-url: https://ecomscan.com/downloads/linux-amd64/ecomscan`
+
+- #### `warning-types`
+
+  Default: `compromised_certificate_authority`
+  <br />
+
+  The argument is used to provide an opportunity to report some finding types as warnings instead of errors. Warnings do not fail the action.
+  <br />
+
+  To add a finding type, add it to the existing types separated by space.
+  <br />
+
+  Example: `warning-types: compromised_certificate_authority some_other_type`
+
+> The [`ref`](#ref) argument works the same way as in the [MageVulnDB](#magevulndb) action.
+
 ---
 
 ## Common Arguments
