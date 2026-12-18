@@ -573,7 +573,7 @@ jobs:
 ## MageVulnDB
 Provides an action that can be used in your GitHub workflow to check installed Magento 2 modules against the [Sansec MageVulnDB](https://github.com/sansecio/magevulndb) list of vulnerable extensions.
 
-Modules are collected from `composer.lock` (`packages` and `packages-dev`) and from `app/code/*/*/etc/module.xml`, then matched by module name or Composer package name. Each matching advisory is reported as an error annotation, and the action fails if at least one is found.
+Modules are collected from `composer.lock` (`packages` and `packages-dev`) and from `app/code/*/*/etc/module.xml`, then matched by module name or Composer package name. Each matching advisory is reported as an error annotation, and the action fails if at least one is found. The job summary lists every finding in a table, with the most severe first. GitHub shows at most 10 error annotations per step, so use the summary for the full report.
 
 Some modules cannot be checked by version number. They are reported as a warning for manual review and do not fail the action.
 
