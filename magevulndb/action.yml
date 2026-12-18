@@ -5,10 +5,6 @@ branding:
   icon: 'shield'
   color: 'green'
 inputs:
-  php-version:
-    description: 'Deprecated and ignored. The action uses the PHP version provided by the runner.'
-    required: false
-    default: ''
   path-to-code:
     description: 'Relative path to the Magento root (the folder with composer.lock and app/code).'
     required: false

@@ -579,7 +579,7 @@ Some modules cannot be checked by version number. They are reported as a warning
 
 > For this action, [`path-to-code`](#path-to-code) is the Magento root: the folder that holds `composer.lock` and `app/code`.
 
-> The action uses the PHP version provided by the runner, with the `yaml` and `simplexml` extensions. GitHub-hosted Ubuntu runners include both. Self-hosted runners must provide them. The `php-version` argument is deprecated and ignored.
+> The action uses the PHP version provided by the runner, with the `yaml` and `simplexml` extensions. GitHub-hosted Ubuntu runners include both. Self-hosted runners must provide them.
 
 ### How to use it
 In your GitHub repository add the below as
