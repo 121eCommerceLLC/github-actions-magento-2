@@ -573,9 +573,13 @@ jobs:
 ## MageVulnDB
 Provides an action that can be used in your GitHub workflow to check installed Magento 2 modules against the [Sansec MageVulnDB](https://github.com/sansecio/magevulndb) list of vulnerable extensions.
 
-Modules are collected from `composer.lock` (`packages` and `packages-dev`) and from `app/code/*/*/etc/module.xml`. Each vulnerable module is reported as an error annotation, and the action fails if at least one is found.
+Modules are collected from `composer.lock` (`packages` and `packages-dev`) and from `app/code/*/*/etc/module.xml`, then matched by module name or Composer package name. Each matching advisory is reported as an error annotation, and the action fails if at least one is found.
+
+Some modules cannot be checked by version number. They are reported as a warning for manual review and do not fail the action.
 
 > For this action, [`path-to-code`](#path-to-code) is the Magento root: the folder that holds `composer.lock` and `app/code`.
+
+> The action uses the PHP version provided by the runner, with the `yaml` and `simplexml` extensions. GitHub-hosted Ubuntu runners include both. Self-hosted runners must provide them.
 
 ### How to use it
 In your GitHub repository add the below as
@@ -607,12 +611,11 @@ jobs:
 
 > Detailed information about common arguments is available in a [Common Arguments](#common-arguments) section.
 
-| Argument                              | Default Value                                                                                   |
-|:--------------------------------------|:------------------------------------------------------------------------------------------------|
-| [`php-version`](#php-version)         | `8.4`                                                                                           |
-| [`path-to-code`](#path-to-code)       | `/`                                                                                             |
-| [`ref`](#ref)                         | `''`                                                                                            |
-| [`magevulndb-url`](#magevulndb-url)   | `https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv` |
+| Argument                              | Default Value |
+|:--------------------------------------|:--------------|
+| [`path-to-code`](#path-to-code)       | `/`           |
+| [`ref`](#ref)                         | `''`          |
+| [`magevulndb-ref`](#magevulndb-ref)   | `main`        |
 
 #### Specific Action Arguments
 
@@ -629,15 +632,18 @@ jobs:
 
   Example: `ref: ${{ github.event_name == 'schedule' && 'production' || '' }}`
 
-- #### `magevulndb-url`
+- #### `magevulndb-ref`
 
-  Default: `https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv`
+  Default: `main`
   <br />
 
-  The argument is used to provide an opportunity to use a different copy of the MageVulnDB CSV file, for example a pinned commit or a mirror.
+  The argument is used to provide an opportunity to use a specific branch, tag or SHA of the [MageVulnDB](https://github.com/sansecio/magevulndb) repository, for example a pinned commit. The commit must contain the `m2` folder with YAML advisories.
   <br />
 
-  Example: `magevulndb-url: https://raw.githubusercontent.com/sansecio/magevulndb/<commit>/magento2-vulnerable-extensions.csv`
+  The advisories are checked out to the `.magevulndb` folder of the workspace.
+  <br />
+
+  Example: `magevulndb-ref: 6050802987e8b98fcd27ecfd5c7c1dbab544f1be`
 
 ---
 

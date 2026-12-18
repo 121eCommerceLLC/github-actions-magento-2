@@ -5,10 +5,6 @@ branding:
   icon: 'shield'
   color: 'green'
 inputs:
-  php-version:
-    description: 'PHP Version'
-    required: false
-    default: '8.4'
   path-to-code:
     description: 'Relative path to the Magento root (the folder with composer.lock and app/code).'
     required: false
@@ -17,29 +13,27 @@ inputs:
     description: 'Branch, tag or SHA to check out. Empty means the ref that triggered the workflow.'
     required: false
     default: ''
-  magevulndb-url:
-    description: 'URL of the MageVulnDB CSV file.'
+  magevulndb-ref:
+    description: 'Branch, tag or SHA of the sansecio/magevulndb repository.'
     required: false
-    default: 'https://raw.githubusercontent.com/sansecio/magevulndb/main/magento2-vulnerable-extensions.csv'
+    default: 'main'
 runs:
   using: 'composite'
   steps:
     - uses: actions/checkout@v7
       with:
         ref: ${{ inputs.ref }}
-    - name: Setup PHP Action
-      uses: shivammathur/setup-php@v2
+    - name: Checkout MageVulnDB
+      uses: actions/checkout@v7
       with:
-        coverage: none
-        php-version: ${{ inputs.php-version }}
-        tools: none
-    - name: Download MageVulnDB
-      run: curl -fsSL -o "$RUNNER_TEMP/magento2-vulnerable-extensions.csv" "$MAGEVULNDB_URL"
-      env:
-        MAGEVULNDB_URL: ${{ inputs.magevulndb-url }}
-      shell: bash
+        repository: sansecio/magevulndb
+        ref: ${{ inputs.magevulndb-ref }}
+        path: .magevulndb
+        sparse-checkout: /m2/
+        sparse-checkout-cone-mode: false
+        persist-credentials: false
     - name: Check installed modules
-      run: php "$GITHUB_ACTION_PATH/magevulndb.php" "$GITHUB_WORKSPACE$PATH_TO_CODE" "$RUNNER_TEMP/magento2-vulnerable-extensions.csv"
+      run: php "$GITHUB_ACTION_PATH/magevulndb.php" "$GITHUB_WORKSPACE$PATH_TO_CODE" "$GITHUB_WORKSPACE/.magevulndb"
       env:
         PATH_TO_CODE: ${{ inputs.path-to-code }}
       shell: bash
