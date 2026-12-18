@@ -180,10 +180,9 @@ usort(
 $visible = array_reverse(array_slice($findings, 0, ANNOTATION_LIMIT));
 foreach ([...$visible, ...array_slice($findings, ANNOTATION_LIMIT)] as $finding) {
     $url = $finding['update_url'] ?: $finding['reference'];
-    annotate('error', 'Vulnerable module ' . $finding['module'], array_filter([
+    annotate('error', sprintf('%s: %s', $finding['severity'] === 'unknown' ? 'Unknown severity' : ucfirst($finding['severity']), $finding['module']), array_filter([
         sprintf('%s %s: %s', $finding['module'], $finding['version'], $finding['title']),
-        sprintf('Severity: %s (%s)', $finding['severity'], $finding['id']),
-        'Affected: ' . $finding['affected'],
+        sprintf('Affected: %s (%s)', $finding['affected'], $finding['id']),
         $url ? ($finding['update_url'] ? 'Update: ' : 'Reference: ') . $url : '',
     ]));
 }
